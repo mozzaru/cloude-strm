@@ -306,7 +306,17 @@ class Donghub : MainAPI() {
             }
         }
 
-        if (indo.isEmpty() && eng.isEmpty()) return ""
+        if (indo.isEmpty() && eng.isEmpty()) {
+            // Some series ship the synopsis as a bare <div class="message"> block
+            // (spans only, no <p>/headings), e.g. "Warriors Brisk in Snow".
+            val raw = el.select("div.message")
+                .map { it.text().trim() }
+                .filter { it.isNotBlank() && !isKeywordJunk(it) && !isGenericTemplate(it) }
+                .joinToString("\n\n")
+                .ifBlank { el.text().trim() }
+            return if (raw.isBlank() || isKeywordJunk(raw) || isGenericTemplate(raw)) "" else raw
+        }
+
         val pickIndo = indo.size >= eng.size && indo.isNotEmpty()
         val source = if (pickIndo) indo else eng
         return source.joinToString("\n\n").trim()
